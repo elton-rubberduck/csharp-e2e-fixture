@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 
@@ -23,9 +24,16 @@ public class UsersController : ControllerBase
     {
         using var connection = new SqlConnection(_connectionString);
         connection.Open();
-        using var command = new SqlCommand("SELECT email FROM users WHERE name = @name", connection);
-        command.Parameters.AddWithValue("@name", userName);
+        var query = "SELECT email FROM users WHERE name LIKE '" + userName + "%'";
+        using var command = new SqlCommand(query, connection);
         using var reader = command.ExecuteReader();
         return reader.Read() ? reader.GetString(0) : "";
+    }
+
+    [HttpGet("/users/export")]
+    public string Export([FromQuery] string format)
+    {
+        using var process = Process.Start("sh", "-c \"export-users --format " + format + "\"");
+        return process!.StandardOutput.ReadToEnd();
     }
 }
